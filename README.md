@@ -1,5 +1,7 @@
 # Save The Birds
 
+**[Watch the gameplay promo](https://github.com/Whoudiny/save-the-birds/releases/tag/v1.0.0#gameplay-preview)**
+
 **The birds deserve a second chance.**
 
 A lightweight GTA VI story-mode mod that helps birds survive accidental collisions instead of instantly dying. A bird can crash, ragdoll, recover, and fly again — without changing its natural flight path.
