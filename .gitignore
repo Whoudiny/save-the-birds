@@ -1,0 +1,10 @@
+# Generated game data and build outputs are never committed.
+mods/
+validation/
+*.asi
+*.exe
+*.obj
+*.exp
+*.lib
+*.pdb
+*.zip
