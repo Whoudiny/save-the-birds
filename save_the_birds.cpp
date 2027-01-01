@@ -10,6 +10,7 @@
 #include <cmath>
 #include <algorithm>
 #include "vise.h"
+#include "auto_prepare.hpp"
 #ifndef STB_DIAGNOSTICS
 #define STB_DIAGNOSTICS 0
 #endif
@@ -202,13 +203,13 @@ static void drain(size_t limit) noexcept{
 }
 static void status(const char* tag) noexcept{
     AcquireSRWLockShared(&lock);auto n=count,o=overflow;auto c=coalesced;ReleaseSRWLockShared(&lock);
-    char s[600]{};std::snprintf(s,sizeof s,"[STB Gate 1.0.0] %s elapsed=%.1f vetoes=%u excluded_contacts=%u faults=%u queued=%zu overflow=%zu drops=%u requests=%u accepted=%u ragdolled=%u exited_alive=%u rearmed=%u repeated=%u coalesced=%u rejected=%u skipped=%u unconfirmed=%u active_reactions=%u injury_writes=%u lethal_targets=%u injury_skipped=%u injury_confirmed=%u getup_blocks=%u",tag,elapsed,vetoes.load(),excluded.load(),faults.load(),n,o,dropped.load(),requests,accepted,ragdolled,recovered,rearms,repeated,c,rejected,skipped,unconfirmed,occupiedPending,injuryWrites,lethalTargets,injurySkipped,injuryConfirmed,getupBlocks);log(s);
+    char s[600]{};std::snprintf(s,sizeof s,"[STB Gate 1.1.0] %s elapsed=%.1f vetoes=%u excluded_contacts=%u faults=%u queued=%zu overflow=%zu drops=%u requests=%u accepted=%u ragdolled=%u exited_alive=%u rearmed=%u repeated=%u coalesced=%u rejected=%u skipped=%u unconfirmed=%u active_reactions=%u injury_writes=%u lethal_targets=%u injury_skipped=%u injury_confirmed=%u getup_blocks=%u",tag,elapsed,vetoes.load(),excluded.load(),faults.load(),n,o,dropped.load(),requests,accepted,ragdolled,recovered,rearms,repeated,c,rejected,skipped,unconfirmed,occupiedPending,injuryWrites,lethalTargets,injurySkipped,injuryConfirmed,getupBlocks);log(s);
 }
 static bool remove(vise_handle_t& h) noexcept{
     if(!h.id)return true;
     auto st=api->unregister_hook(api->ctx,h);
     if(st==VISE_ERR_UNAVAILABLE)return false;
-    if(st!=VISE_OK)log("[STB Gate 1.0.0] unhook error; inactive forwarding until host cleanup");
+    if(st!=VISE_OK)log("[STB Gate 1.1.0] unhook error; inactive forwarding until host cleanup");
     h={};return true;
 }
 static void VISE_CALL tick(void*,double dt) noexcept {
@@ -216,7 +217,7 @@ static void VISE_CALL tick(void*,double dt) noexcept {
     if(dt>0&&dt<=1)elapsed+=dt;
     drain(8);pollTrials();
     if constexpr(STB_DIAGNOSTICS!=0){if(!stopping&&elapsed>=nextStatus){status("STATUS");nextStatus+=60;}}
-    if(!stopping&&(faults.load()>=8||!active.load())){active.store(false);stopping=true;log("[STB Gate 1.0.0] fault limit; stock eligibility restored");}
+    if(!stopping&&(faults.load()>=8||!active.load())){active.store(false);stopping=true;log("[STB Gate 1.1.0] fault limit; stock eligibility restored");}
     if(stopping){const bool a=remove(hProducer),b=remove(hGate);if(a&&b){drain(kCapacity);status("COMPLETE");finished=true;}}
 }
 static vise_status_t install(uintptr_t rva,void* detour,void** original,const uint8_t* bytes,size_t n,vise_handle_t& handle) noexcept{
@@ -226,21 +227,36 @@ static vise_status_t install(uintptr_t rva,void* detour,void** original,const ui
 VISE_PLUGIN_ENTRY(const vise_host_api_v1* host,vise_plugin_info_v1* info){
     constexpr size_t need=offsetof(vise_host_api_v1,unregister_hook)+sizeof(host->unregister_hook);
     if(!host||host->size<need||host->abi_major!=1||host->abi_minor<6||!info)return VISE_ERR_ABI_MISMATCH;
-    *info={};info->size=sizeof(*info);info->abi_major=1;info->abi_minor=6;info->name={"Save The Birds collision gate",29};info->version={"1.0.0",5};info->author={"Save The Birds",14};api=host;
+    *info={};info->size=sizeof(*info);info->abi_major=1;info->abi_minor=6;info->name={"Save The Birds collision gate",29};info->version={"1.1.0",5};info->author={"Save The Birds",14};api=host;
     vise_target_image_info_v1 i{};i.size=sizeof i;
     if(host->target_image(host->ctx,&i)!=VISE_OK||i.coff_timestamp!=0x6AF783D4||i.image_size!=kImageSize||i.build.len!=7||!i.build.data||std::memcmp(i.build.data,"1.0.2.1",7)!=0)return VISE_ERR_NOT_SUPPORTED;
     base=static_cast<uintptr_t>(i.base_address);
     if(!base||!match(kReturn-5,callerBytes,sizeof callerBytes)||!match(kBird,birdBytes,sizeof birdBytes)||!match(kModel,modelBytes,sizeof modelBytes)||!match(kAnimal,animalBytes,sizeof animalBytes)||!match(kRequest,requestBytes,sizeof requestBytes)||!match(kDead,deadBytes,sizeof deadBytes)||!match(kMotion,motionBytes,sizeof motionBytes)||!match(kHealth,healthBytes,sizeof healthBytes)||!match(kSetHealth,setHealthBytes,sizeof setHealthBytes)||!match(kBlockGetup,getupBytes,sizeof getupBytes))return VISE_ERR_NOT_SUPPORTED;
+    const auto prep=stb_prepare::startup(base);
+    if(prep!=stb_prepare::Result::ready){
+        if(prep==stb_prepare::Result::created){
+            log("[STB 1.1.0] Local damage data generated; restart the game to activate Save The Birds. Gameplay hooks not installed.");
+            MessageBoxW(nullptr,L"Setup complete. Close and restart the game once to activate Save The Birds.",L"Save The Birds",MB_OK|MB_ICONINFORMATION|MB_SETFOREGROUND);
+        }else if(prep==stb_prepare::Result::conflict){
+            log("[STB 1.1.0] Conflicting damage override; existing file left untouched; mod inactive.");
+            MessageBoxW(nullptr,L"An incompatible damage override already exists. Save The Birds is inactive and did not change the file.",L"Save The Birds",MB_OK|MB_ICONWARNING|MB_SETFOREGROUND);
+        }else{
+            log("[STB 1.1.0] Local damage preparation unavailable; mod inactive; no gameplay hooks installed.");
+            MessageBoxW(nullptr,L"Save The Birds could not prepare the required damage file. The mod is inactive. Check your game build and select your own common.rpf on the next launch.",L"Save The Birds",MB_OK|MB_ICONWARNING|MB_SETFOREGROUND);
+        }
+        return VISE_OK;
+    }
     int32_t supported=0;if(host->query_capability(host->ctx,{"hooks",5},&supported)!=VISE_OK||!supported)return VISE_ERR_NOT_SUPPORTED;
     auto st=host->register_tick(host->ctx,tick,nullptr,&hTick);if(st!=VISE_OK)return st;
     st=install(kGate,reinterpret_cast<void*>(&gateDetour),&origGate,gateBytes,sizeof gateBytes,hGate);
     if(st!=VISE_OK){host->unregister_tick(host->ctx,hTick);return st;}
     st=install(kProducer,reinterpret_cast<void*>(&producerDetour),&origProducer,producerBytes,sizeof producerBytes,hProducer);
-    if(st!=VISE_OK){stopping=true;log("[STB Gate 1.0.0] producer hook unavailable; stock gate unchanged");return VISE_OK;}
+    if(st!=VISE_OK){stopping=true;log("[STB Gate 1.1.0] producer hook unavailable; stock gate unchanged");return VISE_OK;}
     startMs=GetTickCount64();active.store(true);
-    log("[STB Gate 1.0.0] START bird-only repeatable native ragdoll; 7500ms native ragdoll/getup block; 30% stock max health per observed reaction; no lifetime hit counter");return VISE_OK;
+    log("[STB Gate 1.1.0] START bird-only repeatable native ragdoll; 7500ms native ragdoll/getup block; 30% stock max health per observed reaction; no lifetime hit counter");return VISE_OK;
 }
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1*){active.store(false);drain(kCapacity);if constexpr(STB_DIAGNOSTICS!=0)status("SHUTDOWN");}
+
 
 
 

@@ -18,16 +18,18 @@ A lightweight GTA VI story-mode mod that helps birds survive accidental collisio
 
 No flight-path changes, spawn menus, persistent tracking or required controls. Birds can still die from injuries and other damage.
 
-## Installation
+## Installation (v1.1.0)
 
 Requires **game build 1.0.2.1**, VODKA and a compatible VISE plugin loader (hook ABI 1.6+ with VFS loose-file overrides). Intended for story mode/offline play.
 
-1. Close the game and runner. Download the release ZIP (not GitHub's automatic source archive), then extract it.
-2. Run `Prepare-Local-Data.ps1` and enter the path to your game's `common.rpf` when prompted. It generates the required modified damage file from your local copy, without editing the archive.
-3. Merge the ZIP's `plugins` and generated `mods` folders into your VODKA runner folder. If that damage file already belongs to another mod, stop rather than overwrite it.
-4. Launch the game. Save The Birds activates automatically.
+1. Close the game and runner. Download the release ZIP (not GitHub's automatic source archive).
+2. Extract the ZIP and merge its `plugins` folder into the VODKA runner folder. No external preparation script or VISE changes are required.
+3. Launch normally. On a fresh install, approve the setup prompt and select your own game `common.rpf` if prompted. The mod generates the required local damage file without editing the game archive or overwriting conflicting files.
+4. When setup confirms completion, close and restart the game once. The mod activates after VISE discovers the generated file.
 
-See the release README for exact paths, troubleshooting and uninstall instructions.
+**The only change in v1.1.0 is the installation method. Gameplay and behavior are unchanged.** Players who prefer to avoid the first-launch restart can use [v1.0.0](https://github.com/Whoudiny/save-the-birds/releases/tag/v1.0.0), which generates the same local data before launch using its preparation script. Upgrading with an existing, verified v1.0.0 damage file does not require the additional restart.
+
+See the release README for troubleshooting and uninstall instructions.
 
 ## Testing & feedback
 
@@ -35,6 +37,6 @@ Repeated ragdolls, recoveries and cumulative injuries were observed during in-ga
 
 ## For developers
 
-Original mod source and loader mock tests are included. See [BUILD.md](BUILD.md) for build instructions. The stock game data is not distributed; the release tool generates the same verified patch locally.
+Original mod source and loader mock tests are included. See [BUILD.md](BUILD.md) for build instructions. Stock game data is not distributed. The v1.1.0 ASI generates the verified local damage file from a local game archive; the legacy v1.0.0 preparation script remains available.
 
 MIT license for the original mod code. Unofficial fan project, not affiliated with Rockstar Games or Take-Two Interactive.
